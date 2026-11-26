@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OPEN NOW</title>
+<style>
+:root{
+  --p1:#c4a1ff; --p2:#8b3df0; --p3:#5b21b6; --glow:#b46cff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;color:#fff;
+  font-family:"Noto Serif Bengali","Kalpurush","SolaimanLipi","Nirmala UI",Georgia,serif}
+canvas.sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* ---------- Loader ---------- */
+#loader{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;transition:opacity 1s}
+#loader h1{font-size:clamp(20px,5.5vw,30px);color:#c9a5ff;text-align:center;padding:0 24px;
+  text-shadow:0 0 18px #8b3df0;font-weight:600;line-height:1.5}
+.bar{position:relative;width:min(70vw,300px);height:5px;background:#1c1328;border-radius:9px}
+.bar i{position:absolute;left:0;top:0;height:100%;width:100%;transform:scaleX(0);transform-origin:left;will-change:transform;border-radius:9px;
+  background:linear-gradient(90deg,#6d28d9,#c084fc);box-shadow:0 0 12px #a855f7}
+.bar svg{position:absolute;top:-22px;left:0;width:48px;height:48px;will-change:transform;
+  }
+#pct{font-size:22px;color:#b794f6;letter-spacing:2px;font-family:monospace}
+
+/* ---------- Scene ---------- */
+#scene{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity 1.2s;z-index:5}
+#scene.on{opacity:1;visibility:visible}
+#moon{position:absolute;top:4vh;right:6vw;width:clamp(34px,9vw,56px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#fff,#efe3ff 60%,#d6bcff);
+  box-shadow:0 0 30px 8px rgba(190,140,255,.7),0 0 90px 30px rgba(140,70,240,.35)}
+#title{position:absolute;top:5vh;left:0;right:0;text-align:center;padding:0 16vw 0 6vw;
+  font-size:clamp(24px,7.2vw,44px);line-height:1.35;font-weight:700;color:#d8bcff;
+  text-shadow:0 0 14px #8b3df0,0 0 40px #6d28d9;opacity:0;transform:translateY(14px)}
+#scene.on #title{animation:titleIn 2.2s 2.6s forwards}
+@keyframes titleIn{to{opacity:1;transform:none}}
+#bouquetWrap{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);
+  height:min(66vh,140vw);aspect-ratio:400/500;cursor:pointer;
+  animation:sway 6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes sway{0%,100%{transform:translateX(-50%) rotate(-1.2deg)}50%{transform:translateX(-50%) rotate(1.2deg)}}
+#bouquetWrap svg{width:100%;height:100%;overflow:visible}
+#glow{position:absolute;left:50%;bottom:22vh;width:min(120vw,520px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(150,80,255,.38),rgba(100,40,200,.12) 45%,transparent 70%);pointer-events:none}
+.stem{fill:none;stroke:#1f8a3b;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;
+  animation:draw 1.6s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.leaf{fill:url(#lg);opacity:0;animation:fade .8s forwards}
+.pop{transform:scale(0);animation:pop 1.1s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes pop{to{transform:scale(1)}}
+@keyframes fade{to{opacity:1}}
+.bow{opacity:0;animation:fade 1s 2.2s forwards}
+#hint{position:absolute;left:0;right:0;bottom:2vh;text-align:center;font-size:15px;color:#e5d0ff;
+  letter-spacing:.5px;opacity:0;pointer-events:none;text-shadow:0 0 10px #8b3df0}
+#hint.on{animation:hint 2.2s infinite}
+@keyframes hint{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* petals */
+.petal{position:fixed;top:-30px;width:12px;height:16px;border-radius:70% 0 70% 0;
+  background:linear-gradient(135deg,#d8b4fe,#7e22ce);opacity:.0;z-index:6;pointer-events:none;
+  animation:fall linear infinite;will-change:transform}
+@keyframes fall{0%{transform:translate3d(0,-5vh,0) rotate(0);opacity:0}
+  10%{opacity:.8}90%{opacity:.7}
+  100%{transform:translate3d(var(--dx),108vh,0) rotate(540deg);opacity:0}}
+
+body.calm .petal,body.calm #bouquetWrap{animation-play-state:paused}
+#bouquetWrap{will-change:transform}
+/* ---------- Big flower ---------- */
+#zoom{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.0);pointer-events:none;visibility:hidden}
+#zoom.on{visibility:visible;animation:zbg 2.6s forwards}
+@keyframes zbg{0%{background:rgba(0,0,0,0)}25%{background:rgba(0,0,0,.92)}85%{background:rgba(0,0,0,.92)}100%{background:rgba(0,0,0,0)}}
+#zoom svg{width:min(88vw,80vh);height:min(88vw,80vh);will-change:transform,opacity;
+  transform:scale(.1) rotate(-60deg);opacity:0}
+#zoom.on svg{animation:zin 2.6s ease-in-out forwards}
+@keyframes zin{0%{transform:scale(.1) rotate(-60deg);opacity:0}
+  35%{transform:scale(1) rotate(0);opacity:1}
+  80%{transform:scale(1.08) rotate(6deg);opacity:1}
+  100%{transform:scale(1.3) rotate(10deg);opacity:0}}
+
+/* ---------- Card ---------- */
+#cardWrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  perspective:1400px;visibility:hidden;background:rgba(0,0,0,0);transition:background .8s;cursor:pointer}
+#cardWrap.on{visibility:visible;background:rgba(0,0,0,.6)}
+#card{width:min(84vw,380px);height:min(78vh,600px);border-radius:14px;background:#fff;overflow:hidden;
+  position:relative;transform:rotateY(-95deg) scale(.7);opacity:0;transform-origin:left center;
+  box-shadow:0 0 0 3px #f3e8ff,0 0 50px 8px rgba(168,85,247,.6);display:flex;flex-direction:column}
+#cardWrap.on #card{animation:cardOpen 1.5s .1s cubic-bezier(.2,.9,.3,1) forwards}
+#cardWrap.out #card{animation:cardClose .9s forwards}
+@keyframes cardOpen{to{transform:rotateY(0) scale(1);opacity:1}}
+@keyframes cardClose{from{transform:rotateY(0) scale(1);opacity:1}to{transform:rotateY(-80deg) scale(.5);opacity:0}}
+#card .top{flex:1 1 52%;background:radial-gradient(circle at 50% 40%,#fff,#f3eaff 70%);position:relative;
+  border:6px solid #fff;outline:2px solid #d8c0f7;outline-offset:-12px;border-radius:14px 14px 0 0}
+#card .top svg{position:absolute;inset:4% 6% 0;width:88%;height:96%;overflow:visible}
+#card .rib{position:absolute;left:-3%;right:-3%;top:calc(52% - 26px);height:46px;z-index:2;
+  background:linear-gradient(180deg,#d946ef,#7e22ce 60%,#581c87);transform:skewY(-3deg);
+  box-shadow:0 6px 14px rgba(0,0,0,.35)}
+#card .bot{flex:1 1 48%;background:linear-gradient(180deg,#5b21b6,#3b0f7a);padding:44px 22px 20px;text-align:center;
+  display:flex;flex-direction:column;justify-content:center;gap:14px}
+#card h2{font-size:clamp(26px,8vw,36px);color:#fff;font-weight:700;text-shadow:0 0 12px #c084fc}
+#card p{font-size:clamp(15px,4.4vw,19px);line-height:1.7;color:#ecdcff}
+#card h3{font-size:clamp(26px,8vw,36px);color:#f0abfc;font-weight:700;text-shadow:0 0 14px #d946ef}
+#card .tip{position:absolute;bottom:6px;left:0;right:0;font-size:11px;color:#b794f6;opacity:.8}
+</style>
+</head>
+<body class="calm">
+
+<canvas class="sky" id="stars"></canvas>
+<canvas class="sky" id="twink"></canvas>
+
+<!-- shared SVG defs -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="pg" cx="50%" cy="85%" r="95%">
+      <stop offset="0" stop-color="#5b21b6"/><stop offset=".55" stop-color="#9d4dff"/><stop offset="1" stop-color="#e0c3ff"/>
+    </radialGradient>
+    <radialGradient id="pg2" cx="50%" cy="85%" r="95%">
+      <stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#b57bff"/>
+    </radialGradient>
+    <radialGradient id="cg" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#4a2a63"/><stop offset="1" stop-color="#120618"/>
+    </radialGradient>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2fa44f"/><stop offset="1" stop-color="#0f5a28"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e879f9"/><stop offset="1" stop-color="#7e22ce"/>
+    </linearGradient>
+    <radialGradient id="bf" cx="50%" cy="100%" r="110%">
+      <stop offset="0" stop-color="#4c1d95"/><stop offset=".6" stop-color="#8b3df0"/><stop offset="1" stop-color="#d8b4fe"/>
+    </radialGradient>
+    <!-- purple sunflower-like bloom (centered at 0,0) -->
+    <g id="bloom"></g>
+    <!-- balloon flower -->
+    <g id="balloon"></g>
+  </defs>
+</svg>
+
+<!-- Loader -->
+<div id="loader">
+  <h1>♥️🎀<br>লোড হচ্ছে…</h1>
+  <div class="bar">
+    <i id="fill"></i>
+    <svg id="lico" viewBox="-120 -120 240 240"><use href="#balloon"/></svg>
+  </div>
+  <div id="pct">0%</div>
+</div>
+
+<!-- Scene -->
+<div id="scene">
+  <div id="moon"></div>
+  <div id="title">.   💐I LOVE YOU🌹 🥀.      🎀SINTIYA🎀</div>
+  <div id="glow"></div>
+  <div id="bouquetWrap"></div>
+  <div id="hint">ফুলের তোড়ায় ট্যাপ করো ✨</div>
+</div>
+
+<!-- Big flower -->
+<div id="zoom">
+  <svg viewBox="-120 -120 240 240"><use href="#balloon"/></svg>
+</div>
+
+<!-- Card -->
+<div id="cardWrap">
+  <div id="card">
+    <div class="top" id="cardTop"></div>
+    <div class="rib"></div>
+    <div class="bot">
+      <h2>তোমার জন্য</h2>
+      <p>I LOVE YOU<br>🌹🎀♥️💐</p>
+      <h3>ভালোবাসি 💜</h3>
+      <div class="tip">বন্ধ করতে ট্যাপ করো</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ কাস্টমাইজ করার জায়গা ============
+   উপরের HTML-এ এই লেখাগুলো বদলে নিলেই হবে:
+   - #title  → মূল শিরোনাম
+   - কার্ডের h2 / p / h3 → কার্ডের লেখা
+=============================================== */
+
+/* ---------- build flower shapes ---------- */
+(function(){
+  // sunflower-like bloom
+  let s='';
+  for(let i=0;i<12;i++) s+=`<ellipse cx="0" cy="-36" rx="11" ry="23" transform="rotate(${i*30})" fill="url(#pg)"/>`;
+  for(let i=0;i<12;i++) s+=`<ellipse cx="0" cy="-27" rx="9" ry="17" transform="rotate(${i*30+15})" fill="url(#pg2)"/>`;
+  s+=`<circle r="19" fill="url(#cg)"/>`;
+  for(let i=0;i<12;i++){
+    const a=i*2.399,r=3+Math.sqrt(i)*3.5;
+    s+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="1.5" fill="#7c4a99" opacity=".8"/>`;
+  }
+  document.getElementById('bloom').innerHTML=s;
+
+  // balloon flower (5 petals)
+  let b='';
+  for(let i=0;i<5;i++){
+    b+=`<g transform="rotate(${i*72})">
+      <path d="M0 0 C-42 -34 -46 -92 0 -112 C46 -92 42 -34 0 0Z" fill="url(#bf)" stroke="#3b0f7a" stroke-width="1.2"/>
+      <path d="M0 -4 C-6 -40 -4 -80 0 -104" fill="none" stroke="#e9d5ff" stroke-width=".8" opacity=".5"/>
+      <path d="M0 -4 C-24 -36 -26 -76 -8 -102" fill="none" stroke="#e9d5ff" stroke-width=".6" opacity=".35"/>
+      <path d="M0 -4 C24 -36 26 -76 8 -102" fill="none" stroke="#e9d5ff" stroke-width=".6" opacity=".35"/>
+    </g>`;
+  }
+  b+=`<circle r="5" fill="#f5e9ff" opacity=".8"/>`;
+  document.getElementById('balloon').innerHTML=b;
+})();
+
+/* ---------- bouquet ---------- */
+const FLOWERS=[[200,105,1.08],[103,172,.92],[297,172,.92],[150,252,.86],[250,252,.86],[52,288,.7],[348,288,.7]];
+const LEAVES=[[150,395,-52],[250,395,52],[118,345,-68],[282,345,68],[172,352,-28],[228,352,28],[95,300,-80],[305,300,80]];
+function bouquetSVG(){
+  let leaves='',stems='',blooms='';
+  LEAVES.forEach((l,i)=>{
+    leaves+=`<ellipse class="leaf" style="animation-delay:${1.2+i*.15}s" rx="14" ry="40" transform="translate(${l[0]} ${l[1]}) rotate(${l[2]})"/>`;
+  });
+  FLOWERS.forEach((f,i)=>{
+    const d=.2+i*.28;
+    stems+=`<path class="stem" pathLength="1" style="animation-delay:${d}s" d="M${f[0]} ${f[1]} C ${f[0]} ${f[1]+130}, 200 ${f[1]+90}, 200 462"/>`;
+    blooms+=`<g transform="translate(${f[0]} ${f[1]}) scale(${f[2]})"><g class="pop" style="animation-delay:${d+1.2}s"><use href="#bloom"/></g></g>`;
+  });
+  const loop=`<path d="M200 466 C150 418 112 446 122 484 C130 504 184 490 200 466Z" fill="url(#bg)" stroke="#581c87" stroke-width="1.5"/>
+              <path d="M200 466 C168 452 140 462 138 480" fill="none" stroke="#f5d0fe" stroke-width="1.2" opacity=".6"/>
+              <path d="M196 474 C176 496 160 506 142 520 L158 524 C176 514 192 500 204 482Z" fill="#7e22ce"/>`;
+  return `<svg viewBox="0 0 400 540">
+    ${leaves}${stems}${blooms}
+    <g class="bow">${loop}<g transform="translate(400 0) scale(-1 1)">${loop}</g>
+      <ellipse cx="200" cy="472" rx="14" ry="12" fill="url(#bg)" stroke="#581c87" stroke-width="1.5"/></g>
+  </svg>`;
+}
+
+/* ---------- stars (static layer drawn once + few twinkling) ---------- */
+const cv=document.getElementById('stars'),cx=cv.getContext('2d'),
+      tv=document.getElementById('twink'),tx=tv.getContext('2d');
+let W,H,tw=[],paused=true;
+function resize(){
+  const r=Math.min(devicePixelRatio||1,1.5);
+  W=cv.width=tv.width=Math.round(innerWidth*r);H=cv.height=tv.height=Math.round(innerHeight*r);
+  cx.clearRect(0,0,W,H);
+  const n=Math.min(180,Math.floor(innerWidth*innerHeight/6000));
+  for(let i=0;i<n;i++){
+    cx.fillStyle=`rgba(230,205,255,${.3+Math.random()*.6})`;
+    cx.beginPath();cx.arc(Math.random()*W,Math.random()*H,(Math.random()*1.2+.3)*r,0,6.283);cx.fill();
+  }
+  tw=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.3+.6)*r,p:Math.random()*6.28,s:.6+Math.random()*1.2}));
+}
+addEventListener('resize',resize);resize();
+let last=0;
+(function loop(t){
+  requestAnimationFrame(loop);
+  if(paused||t-last<80)return;last=t;
+  tx.clearRect(0,0,W,H);
+  for(const s of tw){
+    tx.fillStyle=`rgba(240,220,255,${.2+.8*Math.abs(Math.sin(t/1000*s.s+s.p))})`;
+    tx.fillRect(s.x,s.y,s.r*2,s.r*2);
+  }
+})(0);
+function setPaused(v){
+  paused=v;document.body.classList.toggle('calm',v);
+}
+document.addEventListener('visibilitychange',()=>setPaused(document.hidden));
+
+/* ---------- falling petals ---------- */
+function makePetals(){for(let i=0;i<8;i++){
+  const p=document.createElement('div');p.className='petal';
+  p.style.left=Math.random()*100+'vw';
+  p.style.setProperty('--dx',(Math.random()*30-15)+'vw');
+  p.style.animationDuration=(7+Math.random()*8)+'s';
+  p.style.animationDelay=(Math.random()*10)+'s';
+    document.body.appendChild(p);
+}}
+
+/* ---------- loader (time-based, transform-only, nothing else running) ---------- */
+const fill=document.getElementById('fill'),pct=document.getElementById('pct'),lico=document.getElementById('lico'),
+      bw=document.querySelector('.bar').offsetWidth;
+let t0=null,lastInt=-1;
+function reveal(){
+  document.getElementById('bouquetWrap').innerHTML=bouquetSVG();
+  makePetals();
+  setPaused(false);
+  document.getElementById('scene').classList.add('on');
+  const L=document.getElementById('loader');L.style.opacity=0;
+  setTimeout(()=>L.remove(),1100);
+  setTimeout(()=>document.getElementById('hint').classList.add('on'),5200);
+}
+(function step(t){
+  if(t0===null)t0=t;
+  const k=Math.min(1,(t-t0)/3200),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; // ease in-out
+  fill.style.transform='scaleX('+e+')';
+  lico.style.transform='translate3d('+(e*bw-24)+'px,0,0)';
+  const n=Math.floor(e*100);
+  if(n!==lastInt){lastInt=n;pct.textContent=n+'%';}
+  if(k<1)requestAnimationFrame(step);else setTimeout(reveal,350);
+})(performance.now());
+
+/* ---------- interaction ---------- */
+const zoom=document.getElementById('zoom'),cw=document.getElementById('cardWrap'),
+      hint=document.getElementById('hint');
+let busy=false;
+document.getElementById('bouquetWrap').addEventListener('click',()=>{
+  if(busy)return;busy=true;hint.style.display='none';
+  setPaused(true);zoom.classList.remove('on');void zoom.offsetWidth;zoom.classList.add('on');
+  setTimeout(()=>{
+    document.getElementById('cardTop').innerHTML=bouquetSVG();
+    cw.classList.remove('out');cw.classList.add('on');
+  },1500);
+  setTimeout(()=>zoom.classList.remove('on'),2700);
+});
+cw.addEventListener('click',()=>{
+  if(!cw.classList.contains('on'))return;
+  cw.classList.add('out');
+  setTimeout(()=>{cw.classList.remove('on','out');busy=false;hint.style.display='';setPaused(false);},900);
+});
+</script>
+</body>
+</html>
